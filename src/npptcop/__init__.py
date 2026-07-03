@@ -11,6 +11,19 @@ local-likelihood KDE (the bulk estimator); ``grid_metrics_density`` and
 from npptcop.kde import ProbitTLL
 from npptcop.metrics import grid_metrics_density, unit_grid
 from npptcop.parametric import ParametricTailCopula, ParametricTailFit
+from npptcop.pt import (
+  PT_TLL_TLL,
+  PiecewiseTailCopula,
+  PT_Param_Dirichlet,
+  PT_Param_HuslerReiss,
+  PT_Param_Logistic,
+  PT_Param_NegLog,
+  PT_Param_TLL,
+  PT_TLL_Dirichlet,
+  PT_TLL_HuslerReiss,
+  PT_TLL_Logistic,
+  PT_TLL_NegLog,
+)
 from npptcop.tail import TailCopula, TailFit
 
 __all__ = [
