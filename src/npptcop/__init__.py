@@ -35,3 +35,5 @@ __all__ = [
   "grid_metrics_density",
   "unit_grid",
 ]
+
+from npptcop.ipfp import CopulaProjector, PointwiseMarginalNormalizer

@@ -210,6 +210,20 @@ class PiecewiseTailCopula:
     """Alias for evaluate(u)."""
     return self.evaluate(u)
 
+  def density_grid(
+    self,
+    grid: Tensor,
+  ) -> Tensor:
+    """
+    Evaluate the raw PT density on a Cartesian grid.
+    """
+
+    vals = self.evaluate(grid)
+
+    grid_size = np.sqrt(grid.shape[0])
+
+    return vals.reshape((int(grid_size), int(grid_size)))
+
   @property
   def fit_(self) -> PTFit:
     if self._p is None or self._k is None or self._n is None:
