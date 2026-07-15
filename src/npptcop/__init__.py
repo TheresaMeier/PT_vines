@@ -36,4 +36,16 @@ __all__ = [
   "unit_grid",
 ]
 
-from npptcop.ipfp import CopulaProjector, PointwiseMarginalNormalizer
+from npptcop.corner_selector import (
+  EtaPathResult,
+  PlateauResult,
+  hill_eta_path,
+  select_corner_q,
+)
+from npptcop.ipfp import CopulaProjector
+from npptcop.pt_all_corners import (
+  ActiveTailCorner,
+  AdaptivePiecewiseTailCopula,
+  AdaptivePTFit,
+  CornerSelection,
+)
