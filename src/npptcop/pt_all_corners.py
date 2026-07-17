@@ -8,9 +8,9 @@ import torch
 from torch import Tensor
 
 from npptcop.corner_selector import (
-    EtaPathResult,
-    PlateauResult,
-    select_corner_q,
+  ChiPathResult,
+  PlateauResult,
+  select_corner_q,
 )
 from npptcop.kde import ProbitTLL
 from npptcop.parametric import ParametricTailCopula
@@ -27,9 +27,9 @@ from npptcop.tail import TailCopula
 
 @dataclass(frozen=True)
 class CornerSelection:
-    rotation: int
-    path: EtaPathResult
-    plateau: PlateauResult
+  rotation: int
+  path: ChiPathResult
+  plateau: PlateauResult
 
 
 @dataclass(frozen=True)
@@ -63,96 +63,148 @@ class AdaptivePiecewiseTailCopula:
     """
 
     def __init__(
-        self,
-        *,
-        body_kind: BodyKind = "tll",
-        tail_family: TailKind = "tll",
-        p_grid: np.ndarray | None = None,
-        tol: float = 0.05,
-        min_run: int = 3,
-        min_exceedances: int = 20,
-        smooth_eps: float | None = None,
-        ridge: float = 0.0,
+      self,
+      *,
+      body_kind: BodyKind = "tll",
+      tail_family: TailKind = "tll",
+      q_grid: np.ndarray | None = None,
+      tol: float = 0.05,
+      min_run: int = 3,
+      min_exceedances: int = 20,
+      smooth_eps: float | None = None,
+      ridge: float = 0.0,
     ) -> None:
-        if body_kind not in ("tll", "parametric"):
-            raise ValueError(f"body_kind must be 'tll' or 'parametric', got {body_kind!r}")
-        if tail_family not in ("tll", "neg_logistic", "logistic", "husler_reiss", "dirichlet"):
-            raise ValueError(
-                "tail_family must be 'tll' or one of "
-                "('neg_logistic', 'logistic', 'husler_reiss', 'dirichlet')"
-            )
-        if smooth_eps is not None and smooth_eps < 0.0:
-            raise ValueError(f"smooth_eps must be non-negative, got {smooth_eps}")
-        
-        if min_run < 1:
-            raise ValueError("min_run must be at least 1")
-        if min_exceedances < 1:
-            raise ValueError("min_exceedances must be at least 1")
+      if body_kind not in ("tll", "parametric"):
+        raise ValueError(
+          f"body_kind must be 'tll' or 'parametric', got {body_kind!r}"
+        )
+      if tail_family not in (
+        "tll",
+        "neg_logistic",
+        "logistic",
+        "husler_reiss",
+        "dirichlet",
+      ):
+        raise ValueError(
+          "tail_family must be 'tll' or one of "
+          "('neg_logistic', 'logistic', 'husler_reiss', 'dirichlet')"
+        )
+      if smooth_eps is not None and smooth_eps < 0.0:
+        raise ValueError(f"smooth_eps must be non-negative, got {smooth_eps}")
 
-        self.body_kind = body_kind
-        self.tail_family = tail_family
-        self.p_grid = p_grid
-        self.tol = float(tol)
-        self.min_run = int(min_run)
-        self.min_exceedances = int(min_exceedances)
-        self.smooth_eps = float(smooth_eps) if smooth_eps is not None else None
-        self.ridge = float(ridge)
+      if min_run < 1:
+        raise ValueError("min_run must be at least 1")
+      if min_exceedances < 1:
+        raise ValueError("min_exceedances must be at least 1")
 
-        self._body: ProbitTLL | pv.Bicop | None = None
-        self._tails: dict[int, ActiveTailCorner] = {}
-        self._selections: dict[int, CornerSelection] = {}
-        self._n: int | None = None
+      self.body_kind = body_kind
+      self.tail_family = tail_family
+      self.q_grid = q_grid
+      self.tol = float(tol)
+      self.min_run = int(min_run)
+      self.min_exceedances = int(min_exceedances)
+      self.smooth_eps = float(smooth_eps) if smooth_eps is not None else None
+      self.ridge = float(ridge)
+
+      self._body: ProbitTLL | pv.Bicop | None = None
+      self._tails: dict[int, ActiveTailCorner] = {}
+      self._selections: dict[int, CornerSelection] = {}
+      self._n: int | None = None
 
     def fit(self, u: Tensor | np.ndarray) -> "AdaptivePiecewiseTailCopula":
-        """
-        Fit the bulk estimator, run corner selection for all four corners,
-        and fit tail estimators for the corners that pass the plateau rule.
-        """
-        u_t, _ = _as_2d_tensor(u)
-        u_np = u_t.detach().cpu().numpy()
+      """
+      Fit the bulk estimator, run corner selection for all four corners,
+      confirm each selected corner with eta, and fit tail estimators only
+      for the corners that pass the confirmation rule.
 
-        # Bulk fit
-        if self.body_kind == "tll":
-            self._body = ProbitTLL(ridge=self.ridge).fit(u_t)
+      Confirmation rule:
+          keep the corner only if the bootstrap CI for eta contains 1.
+      """
+      u_t, _ = _as_2d_tensor(u)
+      u_np = u_t.detach().cpu().numpy()
+
+      # ----------------------------------------------------------
+      # Fit bulk estimator
+      # ----------------------------------------------------------
+      if self.body_kind == "tll":
+        self._body = ProbitTLL(ridge=self.ridge).fit(u_t)
+      else:
+        self._body = _fit_parametric_body(u_t)
+
+      # ----------------------------------------------------------
+      # Corner selection + eta confirmation + tail fit
+      # ----------------------------------------------------------
+      self._tails = {}
+      self._selections = {}
+      self._n = int(u_t.shape[0])
+
+      for rotation in (0, 90, 180, 270):
+        # 1) Select q via chi path
+        path, plateau, eta = select_corner_q(
+          u_np,
+          rotation=rotation,
+          smooth=True,
+          smooth_window=5,
+          smooth_polyorder=2,
+          q_grid=self.q_grid,
+          tol=self.tol,
+          min_run=self.min_run,
+          min_exceedances_select=1,
+          min_exceedances_eta=self.min_exceedances,
+        )
+
+        selection = CornerSelection(
+          rotation=rotation, path=path, plateau=plateau
+        )
+        self._selections[rotation] = selection
+
+        if not plateau.found or plateau.q_selected is None:
+          continue
+
+        q = float(plateau.q_selected)
+
+        # 2) Confirm with eta: only keep if CI contains 1
+        eta_hat = eta[0]
+        eta_ci = eta[1]
+        # try:
+        #     eta_hat, eta_ci = bootstrap_eta(
+        #         u_np,
+        #         q=q,
+        #         rotation=rotation,
+        #         min_exceedances=self.min_exceedances,
+        #     )
+        # except ValueError:
+        #     continue
+
+        eta_ci = np.asarray(eta_ci, dtype=float)
+        if eta_ci.shape != (2,) or not np.all(np.isfinite(eta_ci)):
+          continue
+
+        if not (eta_ci[0] <= 1.0 <= eta_ci[1]):
+          continue
+
+        # 3) Fit tail model only if eta confirmation passed
+        if self.tail_family == "tll":
+          model = TailCopula(
+            q=q,
+            rotation=rotation,
+            ridge=self.ridge,
+          ).fit(u_t)
         else:
-            self._body = _fit_parametric_body(u_t)
+          model = ParametricTailCopula(
+            family=self.tail_family,
+            q=q,
+            rotation=rotation,
+          ).fit(u_t)
 
-        self._tails = {}
-        self._selections = {}
-        self._n = int(u_t.shape[0])
+        self._tails[rotation] = ActiveTailCorner(
+          rotation=rotation,
+          q=q,
+          selection=selection,
+          model=model,
+        )
 
-        for rotation in (0, 90, 180, 270):
-            path, plateau = select_corner_q(
-                u_np,
-                rotation=rotation,
-                p_grid=self.p_grid,
-                tol=self.tol,
-                min_run=self.min_run,
-                min_exceedances=self.min_exceedances,
-            )
-            selection = CornerSelection(rotation=rotation, path=path, plateau=plateau)
-            self._selections[rotation] = selection
-
-            if plateau.found and plateau.q_selected is not None:
-                q = float(plateau.q_selected)
-
-                if self.tail_family == "tll":
-                    model = TailCopula(q=q, rotation=rotation, ridge=self.ridge).fit(u_t)
-                else:
-                    model = ParametricTailCopula(
-                        family=self.tail_family,
-                        q=q,
-                        rotation=rotation,
-                    ).fit(u_t)
-
-                self._tails[rotation] = ActiveTailCorner(
-                    rotation=rotation,
-                    q=q,
-                    selection=selection,
-                    model=model,
-                )
-
-        return self
+      return self
 
     def _body_density(self, u: Tensor) -> Tensor:
         if self._body is None:

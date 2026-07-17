@@ -37,9 +37,9 @@ __all__ = [
 ]
 
 from npptcop.corner_selector import (
-  EtaPathResult,
+  ChiPathResult,
   PlateauResult,
-  hill_eta_path,
+  hill_chi_path,
   select_corner_q,
 )
 from npptcop.ipfp import CopulaProjector
