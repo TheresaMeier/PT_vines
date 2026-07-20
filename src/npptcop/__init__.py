@@ -34,6 +34,8 @@ __all__ = [
   "TailFit",
   "grid_metrics_density",
   "unit_grid",
+  "unit_grid_1d",
+  "TorchPTBicop",
 ]
 
 from npptcop.corner_selector import (
@@ -49,3 +51,4 @@ from npptcop.pt_all_corners import (
   AdaptivePTFit,
   CornerSelection,
 )
+from npptcop.torch_pt_bicop import TorchPTBicop
