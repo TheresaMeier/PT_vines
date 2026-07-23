@@ -1,0 +1,115 @@
+\documentclass[10pt]{article}
+
+\usepackage[a4paper,top=0.6in,bottom=0.6in,left=0.65in,right=0.65in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+
+\newtheorem*{claim}{Claim}
+\newtheorem*{remark}{Remark}
+
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Prb}{Pr}
+\DeclareMathOperator{\E}{E}
+
+\title{EVT Doesn't Improve a Correctly Specified Parametric Tail Estimator}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+Let $X_1,\ldots,X_n$ be i.i.d. from a correctly specified parametric model
+$\{P_\theta:\theta\in\Theta\}$, with true value $\theta_0$ in the interior of
+$\Theta$. Assume the usual regularity conditions for the MLE.
+Then
+\begin{align*}
+  \sqrt n(\hat\theta-\theta_0)
+  \Rightarrow
+  N\{0,I(\theta_0)^{-1}\}.
+\end{align*}
+For any differentiable tail functional $T(\theta)$, the plug-in estimator
+$\widehat T_{\mathrm{par}}=T(\hat\theta)$ satisfies
+\begin{align*}
+  \sqrt n\{\widehat T_{\mathrm{par}}-T(\theta_0)\}
+  \Rightarrow
+  N\{0,\nabla T(\theta_0)^\top I(\theta_0)^{-1}\nabla T(\theta_0)\}.
+\end{align*}
+Thus the parametric plug-in tail estimator has error $O_p(n^{-1/2})$.
+
+By contrast, a standard EVT estimator uses only the $k_n$ observations above a
+high threshold, with
+$k_n\to\infty$,
+$k_n/n\to 0$.
+Even when the limiting EVT approximation is exactly correct,
+its stochastic error is of order
+\begin{align*}
+  \widehat T_{\mathrm{EVT}}-T
+  =
+  O_p(k_n^{-1/2})
+  +
+  \text{threshold approximation bias}.
+\end{align*}
+
+\begin{claim}
+  Because $k_n=o(n)$, one has $k_n^{-1/2}\gg n^{-1/2}$.
+  Therefore, under correct
+  parametric specification, EVT does not improve the tail estimate.
+\end{claim}
+The intuition:  EVT discards
+information and generally pays both a variance cost and a threshold-selection cost.
+
+\paragraph{Example 1: exponential tail.}
+Let $X_i\sim \mathrm{Exp}(\lambda)$, i.e., $ \Prb(X>x)=\exp(-\lambda x)$.
+The upper $p$-tail return level is
+\begin{align*}
+  x_p(\lambda)=\frac{\log(1/p)}{\lambda}.
+\end{align*}
+The MLE is $\hat\lambda=1/\bar X$, hence $\widehat x_{p,\mathrm{par}}
+=
+\bar X \log(1/p)$, and
+\begin{align*}
+  \sqrt n\left\{\frac{\widehat x_{p,\mathrm{par}}}{x_p(\lambda)}-1\right\}
+  \Rightarrow
+  N(0,1).
+\end{align*}
+A peaks-over-threshold estimator based on the top $k$ exceedances estimates the
+same exponential rate from $k$ observations. Even here, where excesses over any
+threshold are exactly exponential by the memoryless property, its intrinsic
+stochastic error is only $O_p(k^{-1/2})$.
+
+\paragraph{Example 2: Pareto tail.}
+Let $X_i\sim \mathrm{Pareto}(\alpha)$ on $[1,\infty)$, i.e., $\Prb(X>x)=x^{-\alpha}$, with tail index $\gamma=1/\alpha$.
+The full parametric MLE is
+\begin{align*}
+  \hat\alpha_{\mathrm{par}}
+  =
+  \frac{n}{\sum_{i=1}^n \log X_i},
+  \qquad
+  \hat\gamma_{\mathrm{par}}
+  =
+  \frac{1}{n}\sum_{i=1}^n \log X_i,
+\end{align*}
+and since $\log X_i\sim \mathrm{Exp}(\alpha)$,
+\begin{align*}
+  \sqrt n(\hat\gamma_{\mathrm{par}}-\gamma)
+  \Rightarrow
+  N(0,\gamma^2).
+\end{align*}
+The Hill estimator based on the largest $k$ observations is
+\begin{align*}
+  \hat\gamma_{\mathrm{Hill}}
+  =
+  \frac{1}{k}\sum_{j=1}^k
+  \log\left(\frac{X_{n-j+1:n}}{X_{n-k:n}}\right),
+\end{align*}
+and, under the exact Pareto model,
+\begin{align*}
+  \sqrt k(\hat\gamma_{\mathrm{Hill}}-\gamma)
+  \Rightarrow
+  N(0,\gamma^2).
+\end{align*}
+Thus even when the EVT model is exactly correct and has no asymptotic bias, it is
+less efficient than the correctly specified full-likelihood estimator.
+
+\end{document}
