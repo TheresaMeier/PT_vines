@@ -220,7 +220,7 @@ coverage
 *.synctex.gz
 *.prof
 *.pkl
-latex/**/*.pdf
+# latex/**/*.pdf
 
 # Research scratch (kept on disk, out of version control)
 /old/
