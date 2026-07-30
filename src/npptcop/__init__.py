@@ -32,10 +32,12 @@ __all__ = [
   "ProbitTLL",
   "TailCopula",
   "TailFit",
+  "TorchPTBicop",
+  "TorchPTVinecop",
   "grid_metrics_density",
   "unit_grid",
   "unit_grid_1d",
-  "TorchPTBicop",
+  "weighted_grid_metrics_density",
 ]
 
 from npptcop.corner_selector import (
@@ -52,3 +54,4 @@ from npptcop.pt_all_corners import (
   CornerSelection,
 )
 from npptcop.torch_pt_bicop import TorchPTBicop
+from npptcop.torch_pt_vinecop import TorchPTVinecop

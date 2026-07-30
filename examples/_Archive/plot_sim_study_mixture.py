@@ -31,7 +31,7 @@ from plotnine import (
   theme_bw,
 )
 
-N_BREAKS: tuple[int, ...] = (200, 500, 1000, 2000, 5000, 10000, 20000, 50000)
+N_BREAKS: tuple[int, ...] = (200, 500, 1000, 2000, 5000, 10000, 20000)
 METRIC_ORDER: tuple[str, ...] = ("KL(c)", "KL(h)", "RE(p)")
 
 ESTIMATOR_LABELS: dict[str, str] = {
@@ -156,12 +156,12 @@ def main() -> None:
   parser.add_argument(
     "--input",
     type=Path,
-    default=Path("results/sim_study_biv_tail_patchwork.csv"),
+    default=Path("results/sim_study_biv_tail_patchwork_1_8.csv"),
   )
   parser.add_argument(
     "--output",
     type=Path,
-    default=Path("latex/figures/sim_study_patchwork.png"),
+    default=Path("latex/figures/sim_study_patchwork_1_8.png"),
   )
   parser.add_argument(
     "--mode",

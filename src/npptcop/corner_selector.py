@@ -1,7 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable, Literal
+from typing import Literal
 
 import numpy as np
 from scipy.signal import savgol_filter
@@ -174,7 +175,7 @@ def hill_chi_path(
     # Small-threshold regime: k/n should be small.
     # q_max = min(0.10, 100.0 / n)
     # q_grid = np.arange(1.0 / n, q_max + 1e-12, 1.0 / n)
-    q_grid = np.arange(0.01, 0.2, 0.01)
+    q_grid = np.arange(0.001, 0.5, 0.001)
     # q_grid = np.arange(0.2, 0.01, -0.01)
 
   q_grid = np.asarray(list(q_grid), dtype=float)
@@ -227,7 +228,7 @@ def find_plateau(
   smooth_polyorder: int = 2,
   target: float | None = None,  # None for chi path
   tol: float = 0.02,
-  min_run: int = 5,
+  min_run: int = 50,
   min_tail_count: int = 20,
   max_std: float = 0.01,  # flatness criterion
   min_level: float | None = None,  # optional, e.g. 0.02 for chi
@@ -246,7 +247,7 @@ def find_plateau(
   if len(chi) < min_run:
     return PlateauResult(False, None, None, None, None, None)
 
-  for start in range(0, len(chi) - min_run + 1):
+  for start in range(len(chi) - min_run + 1):
     end = start + min_run
     window = chi[start:end]
     count_window = counts[start:end]
@@ -279,9 +280,9 @@ def select_corner_q(
   smooth: bool = False,
   smooth_window: int = 5,
   smooth_polyorder: int = 2,
-  q_grid: Iterable[float] = np.arange(0.01, 0.2, 0.01),
+  q_grid: Iterable[float] = np.arange(0.001, 0.5, 0.001),
   tol: float = 0.02,
-  min_run: int = 5,
+  min_run: int = 50,
   min_exceedances_select: int = 1,
   min_exceedances_eta: int = 20,
   eps: float = 1e-12,

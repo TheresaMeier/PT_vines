@@ -31,6 +31,25 @@ def grid_metrics_density(
   return {"ISE": float(ise), "IAE": float(iae), "KL": float(kl)}
 
 
+def weighted_grid_metrics_density(
+  est: Tensor, truth: Tensor, W: Tensor
+) -> dict[str, float]:
+  est = est.reshape(-1)
+  truth = truth.reshape(-1)
+  W = W.reshape(-1)
+
+  diff = est - truth
+  ise = float(torch.sum(diff.square() * W))
+  iae = float(torch.sum(diff.abs() * W))
+
+  eps = 1e-12
+  est_c = est.clamp_min(eps)
+  truth_c = truth.clamp_min(eps)
+  kl = float(torch.sum(truth_c * torch.log(truth_c / est_c) * W))
+
+  return {"ISE": float(ise), "IAE": float(iae), "KL": float(kl)}
+
+
 def unit_grid(size: int = 50, eps: float = 1e-4) -> tuple[Tensor, float]:
   """Cartesian ``(size**2, 2)`` grid on ``[eps, 1 - eps]^2`` and its cell area."""
   u_1d = torch.linspace(eps, 1.0 - eps, size, dtype=torch.float64)

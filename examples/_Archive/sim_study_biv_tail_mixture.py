@@ -168,11 +168,11 @@ def rank_to_pseudo_observations(u: np.ndarray) -> np.ndarray:
 PATCH_A_FAMILY = "clayton"
 PATCH_B_FAMILY = "student"
 BACKGROUND_FAMILY = "gaussian"
-BACKGROUND_TAU = 0.10
+BACKGROUND_TAU = 0.5
 PATCH_A_SHARE = 0.15
 PATCH_B_SHARE = 0.15
 BACKGROUND_SHARE = 1.0 - PATCH_A_SHARE - PATCH_B_SHARE
-PATCH_TAU_VALUES: tuple[float, float] = (0.4, 0.8)
+PATCH_TAU_VALUES: tuple[float, float] = (0.1, 0.8)
 
 
 @dataclass(frozen=True)
@@ -653,7 +653,7 @@ def build_parser() -> argparse.ArgumentParser:
     "--ns",
     nargs="+",
     type=int,
-    default=[200, 500, 1000, 2000, 5000, 10000, 20000, 50000],
+    default=[200, 500, 1000, 2000, 5000, 10000, 20000],
   )
   parser.add_argument("--seeds", nargs="+", type=int, default=list(range(30)))
   parser.add_argument("--nu", type=int, default=4)
@@ -669,7 +669,7 @@ def build_parser() -> argparse.ArgumentParser:
   parser.add_argument(
     "--output",
     type=Path,
-    default=Path("results/sim_study_biv_tail_patchwork.csv"),
+    default=Path("results/sim_study_biv_tail_patchwork_1_8.csv"),
   )
   parser.add_argument("--workers", type=int, default=None)
   parser.add_argument(

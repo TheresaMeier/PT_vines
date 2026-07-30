@@ -69,7 +69,7 @@ class AdaptivePiecewiseTailCopula:
       tail_family: TailKind = "tll",
       q_grid: np.ndarray | None = None,
       tol: float = 0.05,
-      min_run: int = 3,
+      min_run: int = 50,
       min_exceedances: int = 20,
       smooth_eps: float | None = None,
       ridge: float = 0.0,

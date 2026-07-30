@@ -53,7 +53,7 @@ LOG = logging.getLogger("sim_study_biv_tail")
 FAMILIES: tuple[str, ...] = ("clayton", "gumbel", "student", "gaussian")
 # Default study families: the three with tail dependence in the studied corner.
 # Gaussian is tail-independent, so it is omitted by default (still selectable).
-DEFAULT_FAMILIES: tuple[str, ...] = ("clayton", "gumbel", "student")
+DEFAULT_FAMILIES: tuple[str, ...] = ("clayton", "gumbel", "student", "gaussian")
 # Each family is studied at the corner where its tail dependence concentrates
 # (pyvinecopulib density-rotation convention): Clayton lower-left, Gumbel
 # upper-right, the radially symmetric Student lower-left.
@@ -147,7 +147,7 @@ def q_of_n(n: int) -> float:
   return n ** (-0.5)
 
 
-def copula_params(family: str, tau: float, nu: int = 4) -> dict[str, float]:
+def copula_params(family: str, tau: float, nu: int = 3) -> dict[str, float]:
   """Map a Kendall tau to copula parameters for the given family."""
   if family == "clayton":
     return {"theta": 2.0 * tau / (1.0 - tau)}
@@ -413,12 +413,12 @@ def build_parser() -> argparse.ArgumentParser:
   parser.add_argument(
     "--families", nargs="+", choices=FAMILIES, default=list(DEFAULT_FAMILIES)
   )
-  parser.add_argument("--taus", nargs="+", type=float, default=[0.4, 0.8])
+  parser.add_argument("--taus", nargs="+", type=float, default=[0.3, 0.6])
   parser.add_argument(
     "--ns", nargs="+", type=int, default=[500, 1000, 2000, 5000, 10000, 20000]
   )
   parser.add_argument("--seeds", nargs="+", type=int, default=list(range(30)))
-  parser.add_argument("--nu", type=int, default=4)
+  parser.add_argument("--nu", type=int, default=3)
   parser.add_argument("--grid-size", type=int, default=100)
   parser.add_argument("--eps", type=float, default=1e-4)
   parser.add_argument("--min-tail-count", type=int, default=5)
@@ -426,7 +426,7 @@ def build_parser() -> argparse.ArgumentParser:
   parser.add_argument(
     "--output",
     type=Path,
-    default=Path("results/sim_study_biv_tail_bandwidth_2_6.csv"),
+    default=Path("results/sim_study_biv_tail_final.csv"),
   )
   parser.add_argument("--workers", type=int, default=None)
   parser.add_argument(
