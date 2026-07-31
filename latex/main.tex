@@ -149,11 +149,10 @@ and
 $K_T$ a standard bivariate Gaussian kernel and $h_n>0$ a bandwidth parameter.
 
 \subsection{Numerical illustration}
-
 We illustrate the tail estimator of \cref{eq:tail_estimator} on simulated data, comparing it to the bulk estimator of \cref{eq:bulk_estimator} evaluated in the same corner.
-We let $q_n=n^{-1/2}$, so the number of tail observations $k_n$ is of order $\sqrt n$.
+In this study, we let $q_n=n^{-1/2}$, so the number of tail observations $k_n$ is of order $\sqrt n$.
 
-We draw $n\in\{200,500,1000,2000,5000\}$ observations from the Clayton, Gumbel, and Student ($\nu=4$) copulas at Kendall's $\tau\in\{0.4,0.8\}$, with $30$ replications each.
+We draw $n\in\{500,1000,2000,5000,10000,20000\}$ observations from the Clayton, Gumbel, and Student ($\nu=3$) copulas at Kendall's $\tau\in\{0.3,0.6\}$, with $30$ replications each.
 Each family is studied at the corner where its tail dependence concentrates: the lower-left corner for Clayton and for the radially symmetric Student copula, and the upper-right corner for Gumbel; the remaining corners follow by rotation.
 
 On a $100\times100$ grid over the corner we report, for the copula density $c$ and the tail-conditional density $h$, the generalized Kullback--Leibler divergence (I-divergence) $\int[f\log(f/\hat f)-f+\hat f]$ between the truth $f$ and the estimate $\hat f$---the natural discrepancy when $c$ and $h$ are read as density estimators, non-negative for any non-negative $\hat f$ and reducing to the usual Kullback--Leibler divergence when both integrate to one---together with the relative error of the tail mass estimated by $\hat p_B=\int_{Q_n}\hat c_B$ for the bulk and by $\hat p_T=k_n/n$ for the tail.
@@ -170,8 +169,8 @@ A more slowly vanishing $q_n$ would enlarge $k$ and accelerate convergence in $n
 
 \begin{figure}[ht]
   \centering
-  \includegraphics[width=\textwidth]{figures/sim_study.png}
-  \caption{Median error of the bulk ($\hat c_B$) and tail ($\hat c_T$) estimators against the sample size $n\in\{200,500,1000,2000,5000\}$, over $30$ replications, at Kendall's $\tau\in\{0.4,0.8\}$: generalized Kullback--Leibler divergence of the copula density $c$ and the tail-conditional density $h$, and relative error of the tail mass $p_n$ (columns). Both axes are logarithmic and lower is better. Gumbel is evaluated at the upper-right corner, Clayton and Student at the lower-left.}
+  \includegraphics[width=\textwidth]{figures/sim_study_biv_tail_final.pdf}
+  \caption{Median error of the bulk ($\hat c_B$) and tail ($\hat c_T$) estimators against the sample size $n\in\{500,1000,2000,5000, 10000, 20000\}$, over $30$ replications, at Kendall's $\tau\in\{0.3,0.6\}$: generalized Kullback--Leibler divergence of the copula density $c$ and the tail-conditional density $h$, and relative error of the tail mass $p_n$ (columns). Both axes are logarithmic and lower is better. Gumbel is evaluated at the upper-right corner, Gaussian, Clayton and Student at the lower-left.}
   \label{fig:sim}
 \end{figure}
 
@@ -186,6 +185,33 @@ Define the raw piece-together density as
   +
   \hat c_T(u_1,u_2)\mathbf 1\{(u_1,u_2)\in Q_n\}.
 \end{align*}
+In order to enable a \emph{smooth transition} between the two copulas, we use a linear decay in a transition band. Therefore, let $r(u,v)=\max\left(u,v\right)$ and 
+\begin{align*}
+    \alpha(u,v)=
+\begin{cases}
+1, & r(u,v)\le q - \varepsilon,\\[1ex]
+\frac{q - r(u,v)}{\varepsilon},
+& q-\varepsilon < r(u,v)\le q,\\[2ex]
+0, & \text{otherwise},
+\end{cases}
+\end{align*}
+
+for a chosen $\varepsilon$ that defines the transition band. See \autoref{fig:alpha} for an example. The resulting smooth pieced-together copula density is given by 
+\begin{align*}
+    \tilde c(u_1,u_2)
+  = \left(1 - \alpha (u_1, u_2)\right)
+  \hat c_B(u_1,u_2)
+  +
+ \alpha(u_1, u_2) \hat c_T(u_1,u_2).
+\end{align*}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.7\linewidth]{figures/alpha_blending_ll.pdf}
+    \caption{Linear blendings towards the lower left corner for $q = 0.1$ and $\varepsilon = 0.03$}
+    \label{fig:alpha}
+\end{figure}
+
 Since $\tilde c$ need not have exactly uniform margins, project it back onto
 the set of copula densities by multiplicative marginal scaling:
 \begin{align*}
@@ -210,13 +236,94 @@ To define the final estimator bilinear interpolant $\hat c$, we then seek positi
   \hat c_{ij}=a_i b_j\tilde c_{ij}
 \end{align*}
 has approximately uniform margins on the grid. This amounts to solving
-\begin{align*}
+\begin{align}
   \sum_{j=1}^m \frac{1}{m+1} \hat c_{ij}=1,
   \qquad
   \sum_{i=1}^m \frac{1}{m+1} \hat c_{ij}=1,
-\end{align*}
+\end{align}
 by iterative proportional fitting \citep{deming1940least}.
-The final estimator is the bilinear interpolant of the scaled grid values
+The final estimator is the bilinear interpolant of the scaled grid values.
+
+
+\paragraph{Corner Selection}
+The tail estimator introduced in Section~2 is only meaningful for corners exhibiting asymptotic dependence, i.e., for which the tail copula satisfies
+\[
+\Lambda(1,1)>0.
+\]
+In practice, however, neither the existence of tail dependence nor the threshold from which the asymptotic approximation becomes accurate are known a priori.
+
+To identify suitable tail regions, we follow \cite{schmidt2006non}, and compute a non-parametric estimator of $\Lambda$.
+
+For a given corner, let $R_1^{(i)}$ and $R_2^{(i)}$ denote the component-wise ranks of the pseudo-observations, where suitable reflections are applied for the remaining three corners. For a given threshold $q\in(0,1)$, define $k=\lfloor nq\rfloor$. The empirical tail copula is then estimated by
+
+\[
+\hat{\Lambda}_q(x_1,x_2)
+=
+\frac{1}{k}
+\sum_{i=1}^n
+\mathbf{1}
+\left(
+R_1^{(i)} \le kx_1,\,
+R_2^{(i)} \le kx_2
+\right),
+\qquad
+(x_1,x_2)\in[0,\infty)^2.
+\]
+
+Since our interest lies in detecting tail dependence, we evaluate only the point $(1,1)$, yielding the sequence
+
+\[
+q \longmapsto \hat{\Lambda}_q(1,1),
+\]
+
+for a fine grid of threshold values $q$. Under asymptotic dependence, $\hat{\Lambda}_q(1,1)$ approaches the tail dependence coefficient $\Lambda(1,1)$ once the asymptotic approximation becomes valid. Consequently, the path stabilizes and forms a plateau. In contrast, for asymptotically independent corners, no such stable positive plateau is observed.
+
+We therefore estimate the transition threshold as the smallest value of $q$ at which $\hat{\Lambda}_q(1,1)$ enters its first stable plateau. This threshold defines the tail region used by the piece-together estimator.
+
+For the detected threshold $q$, we additionally consider the coefficient of tail dependence $\eta$ introduced by \citet{ledford1996} and further discussed by \citet{coles1999}.
+
+Suppose that the joint lower tail satisfies
+\[
+C(q,q)
+=
+L(q)q^{1/\eta},
+\qquad q\rightarrow0,
+\]
+where $L$ is a slowly varying function. The parameter $\eta\in(0,1]$ quantifies the rate at which the joint tail probability decays. In particular, $\eta = 1$ corresponds to asymptotic dependence, whereas $\eta < 1$ indicates asymptotic independence, with smaller values implying weaker extremal dependence.
+
+We confirm our choice of threshold $q$ by bootstrapping our data. For each bootstrap sample, the threshold obtained from the empirical tail copula path is converted into an estimate of $\eta$. The resulting bootstrap distribution is used to construct a confidence interval for $\eta$. A corner is classified as asymptotically dependent whenever the confidence interval contains the value $\eta=1$; otherwise, it is classified as asymptotically independent and no tail correction is applied.
+\subsection{Numerical Illustrations}
+\paragraph{Selection of the smoothing parameter $\lambda$}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{figures/lambda_smoothing/PT_TLL_TLL.pdf}
+    \caption{Performance of the PT-TLL-TLL estimator with different smoothing widths $\lambda$ in the transition region. The study investigates the influence of the smoothing parameter $\varepsilon = \lambda q$, where $q=n^{-1/2}$, on estimation accuracy. We compare the classical TLL estimator with the proposed PT-TLL-TLL estimator for $\lambda\in\{0.1,\ldots,0.7\}$ using Clayton, Gumbel and Student-$t$ copulas with Kendall's $\tau\in\{0.3,0.6\}$ and $\nu=3$ degrees of freedom for the Student-$t$ copula. Sample sizes range from $n\in\{500,1000,2000,5000,10000,20000\}$ and results are based on 15 Monte Carlo replications. Performance is measured by the median integrated squared error (ISE) computed over a narrow transition band around the threshold $q=n^{-1/2}$,  defined as the region
+\[
+q-0.75q < \max(u,v) < q+0.75q,
+\]
+which surrounds the threshold separating the tail and body estimators. Restricting the evaluation to this band on a $120 \times 120$ grid isolates the effect of the smoothing parameter on the continuity of the estimator across the transition region, without being dominated by errors in either the body or the tail alone.}
+    \label{fig:lambda_tll_tll}
+\end{figure}
+
+\paragraph{Corner Selection}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{figures/corner_detection/corner_detection_active_corners.pdf}
+    \caption{Performance of the proposed corner detection procedure based on the $\chi$-path and the coefficient of tail dependence $\eta$. For each of the four corners of the copula, the algorithm first identifies a stable plateau in the estimated $\chi$-path and subsequently confirms the detected corner by requiring that the bootstrap confidence interval for $\eta$ contains the value $1$, indicating asymptotic dependence. The figure shows the average number of active corners retained after this two-stage procedure for Gaussian, Student-$t$ ($\nu=3$), Clayton and Gumbel copulas with Kendall's $\tau\in\{0.3,0.6\}$. Sample sizes range from $n\in\{500,1000,2000,5000,10000,20000\}$ and two plateau lengths, $\texttt{min\_run}\in\{50,100\}$, are considered. The dashed horizontal lines indicate the theoretically correct number of active corners for asymptotically dependent copulas (one corner for Clayton and Gumbel, two corners for the Student-$t$ copula), and no corners for the asymptotically independent Gaussian copula.}
+    \label{fig:corner}
+\end{figure}
+
+\paragraph{Evaluation of the full density}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\linewidth]{figures/pt/sim_study_full_kl_0.6.pdf}
+    \caption{Performance of the proposed PT estimator over the full copula domain. The study compares the classical parametric and TLL estimators with four smooth PT variants obtained by combining parametric or TLL body estimators with either TLL or negative logistic tail estimators. Simulations are conducted for Clayton, Gumbel and Student-$t$ copulas with Kendall's $\tau=0.6$ and $\nu=3$ degrees of freedom for the Student-$t$ copula. Sample sizes range from $n\in\{500,1000,2000,5000,10000,20000\}$ and results are based on 30 Monte Carlo replications. The smoothing parameter is fixed at $\varepsilon=0.5q$, where $q$ is selected by our corner detection algorithm based on $\chi$ and $\eta$. Performance is assessed over the entire copula domain using the median KL divergence between the estimated and true copula densities, computed on a dense regular evaluation grid of size $500 \times 500$. This experiment serves as a sanity check that the proposed transition between body and tail estimators does not compromise the global accuracy of the density estimate while allowing different modelling strategies in the body and tail regions.}
+    \label{fig:kl_0.6}
+\end{figure}
+\newpage
 
 \section{Asymptotic
 Properties of the Piece-Together Estimator}
@@ -231,6 +338,18 @@ TODO:
   \item Prove consistency and asymptotic normality of the final piece-together estimator $\hat c$.
 \end{itemize}
 
+
+\section{Piece-Together Vine Copulas}
+
+\subsection{Numerical Illustration}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.9\linewidth]{figures/vine/vine_kl_tau_0.6.pdf}
+    \caption{Performance of the proposed PT vine copula estimator on multivariate density estimation. The study investigates whether the improvements observed for bivariate PT copulas carry over to regular vine copulas. Data are generated from homogeneous D-vines of dimensions $d\in\{3,5,10\}$, in which all pair copulas belong to the same family (Gaussian, Student-$t$ with $\nu=3$, Clayton or Gumbel) with Kendall's $\tau=0.6$. The proposed PT vine estimator combines either parametric or TLL body estimators with TLL or negative logistic tail estimators for each pair copula, and is compared with classical parametric and TLL vine copula estimators fitted under the same fixed D-vine structure. Sample sizes range from $n\in\{500,1000,2000,5000\}$ and results are based on 10 Monte Carlo replications. Performance is assessed using the median Kullback--Leibler (KL) divergence between the estimated and true vine copula densities. The KL divergence is approximated by Monte Carlo integration over uniformly sampled evaluation points in the $d$-dimensional unit hypercube, thereby measuring the global accuracy of the estimated multivariate density. The smoothing parameter is fixed at $\varepsilon=0.5q$, where $q$ is derived by our corner selection algorithm.
+}
+    \label{fig:vine}
+\end{figure}
 % \section{Reminders}
 
 % Let $U=(U_1,\ldots,U_d)$ have copula $C$ and, when it exists, copula density
